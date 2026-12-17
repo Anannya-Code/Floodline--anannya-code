@@ -1,0 +1,57 @@
+{
+  "sourceFile": "/assets/aistudio/results__1__afe74fb4.csv",
+  "evaluationScope": "All water (labels include permanent water from LabelHand)",
+  "dataset": "Sen1Floods11 (Hand-labelled splits)",
+  "splits": [
+    {
+      "id": "test",
+      "label": "Test Set",
+      "description": "Held-out evaluation chips from flood events seen in training",
+      "models": [
+        {
+          "name": "U-Net",
+          "rawLabel": "U-Net, Test",
+          "precision": 0.817,
+          "recall": 0.779,
+          "f1": 0.797,
+          "iou": 0.663,
+          "accuracy": 0.951
+        },
+        {
+          "name": "Otsu threshold (baseline)",
+          "rawLabel": "Otsu, Test",
+          "precision": 0.228,
+          "recall": 0.728,
+          "f1": 0.347,
+          "iou": 0.21,
+          "accuracy": 0.663
+        }
+      ]
+    },
+    {
+      "id": "bolivia",
+      "label": "Bolivia (New Region)",
+      "description": "Completely held-out geographical region to evaluate cross-region generalisation",
+      "models": [
+        {
+          "name": "U-Net",
+          "rawLabel": "U-Net, Bolivia (new region)",
+          "precision": 0.878,
+          "recall": 0.797,
+          "f1": 0.836,
+          "iou": 0.718,
+          "accuracy": 0.95
+        },
+        {
+          "name": "Otsu threshold (baseline)",
+          "rawLabel": "Otsu, Bolivia (new region)",
+          "precision": 0.379,
+          "recall": 0.836,
+          "f1": 0.522,
+          "iou": 0.353,
+          "accuracy": 0.755
+        }
+      ]
+    }
+  ]
+}

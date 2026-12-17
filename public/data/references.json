@@ -1,0 +1,46 @@
+{
+  "references": [
+    {
+      "authors": "Bonafilia, D., Tellman, B., Anderson, T., & Issenberg, E. (2020)",
+      "title": "Sen1Floods11: A Georeferenced Dataset to Train and Evaluate Deep Learning Flood Algorithms for Sentinel-1",
+      "venue": "IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)",
+      "url": "https://github.com/cloudtostreet/Sen1Floods11",
+      "sourceLabel": "Dataset & paper"
+    },
+    {
+      "authors": "Ronneberger, O., Fischer, P., & Brox, T. (2015)",
+      "title": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+      "venue": "Medical Image Computing and Computer-Assisted Intervention (MICCAI)",
+      "url": "https://arxiv.org/abs/1505.04597",
+      "sourceLabel": "arXiv:1505.04597"
+    },
+    {
+      "authors": "Otsu, N. (1979)",
+      "title": "A Threshold Selection Method from Gray-Level Histograms",
+      "venue": "IEEE Transactions on Systems, Man, and Cybernetics, 9(1), 62–66",
+      "url": "https://ieeexplore.ieee.org/document/4310076",
+      "sourceLabel": "IEEE Xplore"
+    },
+    {
+      "authors": "European Space Agency (ESA) / Copernicus",
+      "title": "Copernicus Sentinel-1 SAR Mission (C-Band Synthetic Aperture Radar)",
+      "venue": "Copernicus Open Access & Earth Observation Archive",
+      "url": "https://sentinels.copernicus.eu/web/sentinel/missions/sentinel-1",
+      "sourceLabel": "ESA Sentinel-1"
+    },
+    {
+      "authors": "Zanaga, D., Van De Kerchove, R., et al. (ESA)",
+      "title": "ESA WorldCover 10 m Global Land Cover Product",
+      "venue": "European Space Agency WorldCover Consortium",
+      "url": "https://esa-worldcover.org/",
+      "sourceLabel": "ESA WorldCover"
+    },
+    {
+      "authors": "Pekel, J.-F., Cottam, A., Gorelick, N., & Belward, A. S. (2016)",
+      "title": "JRC Global Surface Water Mapping Layers (High-resolution global surface water)",
+      "venue": "Nature, 540, 418–422 · European Commission Joint Research Centre",
+      "url": "https://global-surface-water.appspot.com/",
+      "sourceLabel": "JRC GSW"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+,Precision,Recall,F1,IoU,Accuracy
+"U-Net, Test",0.817,0.779,0.797,0.663,0.951
+"Otsu, Test",0.228,0.728,0.347,0.21,0.663
+"U-Net, Bolivia (new region)",0.878,0.797,0.836,0.718,0.95
+"Otsu, Bolivia (new region)",0.379,0.836,0.522,0.353,0.755

@@ -1,0 +1,53 @@
+{
+  "project": "Floodline",
+  "team": "AquaSentry",
+  "notebookSource": "/assets/aistudio/flood_detection_unet__1__3ae02b63.ipynb",
+  "dataset": {
+    "name": "Sen1Floods11",
+    "handLabelledChips": 446,
+    "floodEvents": 11,
+    "chipDimensionsPx": "512 × 512",
+    "spatialResolutionMeters": 10,
+    "pixelAreaHectares": 0.01,
+    "trainingCropPx": "256 × 256",
+    "heldOutRegion": "Bolivia"
+  },
+  "modelConfig": {
+    "architecture": "U-Net",
+    "encoder": "ResNet-34",
+    "encoderWeights": "ImageNet (pre-trained)",
+    "inputChannels": ["VV (normalised -35 to 5 dB)", "VH (normalised -35 to 5 dB)", "VV - VH (normalised 0 to 20 dB)"],
+    "lossFunction": "Binary Cross-Entropy + Dice Loss",
+    "optimiser": "Adam",
+    "learningRate": 0.001,
+    "scheduler": "ReduceLROnPlateau (mode=max, factor=0.5, patience=4)",
+    "batchSize": 16,
+    "maxEpochs": 50,
+    "earlyStopping": "Patience 10 epochs on validation IoU",
+    "postProcessing": {
+      "threshold": 0.5,
+      "minObjectSizePixels": 50,
+      "morphologicalClosingDisk": 2,
+      "permanentWaterMask": "JRC Global Surface Water (JRCWaterHand)"
+    }
+  },
+  "colabObservedSamples": [
+    {
+      "sceneId": "India_79637",
+      "approxFloodedHectares": 4.4,
+      "sceneNameKnown": true
+    },
+    {
+      "sceneId": "Ghana_359826",
+      "approxFloodedHectares": 20.1,
+      "sceneNameKnown": true
+    },
+    {
+      "sceneId": null,
+      "label": "Unidentified Colab output sample",
+      "approxFloodedHectares": 2.6,
+      "sceneNameKnown": false,
+      "note": "Approximate area of 2.6 hectares is visible in the Colab output, though the scene identifier is not visible in the supplied output."
+    }
+  ]
+}

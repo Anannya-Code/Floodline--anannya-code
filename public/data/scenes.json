@@ -1,0 +1,72 @@
+{
+  "chipSizePx": 512,
+  "pixelResolutionMeters": 10,
+  "scenes": [
+    {
+      "id": "India_79637",
+      "displayName": "India_79637",
+      "region": "India",
+      "split": "Test set",
+      "sceneNameKnown": true,
+      "approxFloodedHectares": 4.4,
+      "approxFloodedPixels": 440,
+      "description": "Sentinel-1 SAR (VV/VH) scene from the Sen1Floods11 India flood event. Post-processing and JRC permanent water subtraction isolate approximately 4.4 hectares of new flood water.",
+      "images": {
+        "sar": "/images/India_79637_sar.png",
+        "trueWater": "/images/India_79637_true.png",
+        "predictedWater": "/images/India_79637_pred.png",
+        "newFloodOnly": "/images/India_79637_flood.png",
+        "permanentWater": "/images/India_79637_jrc.png"
+      },
+      "coordinates": {
+        "lat": 26.2006,
+        "lng": 91.7468,
+        "zoom": 9,
+        "isApproximateRegion": true,
+        "locationNote": "Approximate Sen1Floods11 India flood event region (Assam / Brahmaputra floodplain). Exact chip GeoTIFF bounds require the .tif header."
+      }
+    },
+    {
+      "id": "Ghana_359826",
+      "displayName": "Ghana_359826",
+      "region": "Ghana",
+      "split": "Test set",
+      "sceneNameKnown": true,
+      "approxFloodedHectares": 20.1,
+      "approxFloodedPixels": 2010,
+      "description": "Sentinel-1 SAR (VV/VH) scene from the Sen1Floods11 Ghana flood event. Broad lowland inundation yields approximately 20.1 hectares of newly flooded area after JRC permanent water removal.",
+      "images": {
+        "sar": "/images/Ghana_359826_sar.png",
+        "trueWater": "/images/Ghana_359826_true.png",
+        "predictedWater": "/images/Ghana_359826_pred.png",
+        "newFloodOnly": "/images/Ghana_359826_flood.png",
+        "permanentWater": "/images/Ghana_359826_jrc.png"
+      },
+      "coordinates": {
+        "lat": 9.9142,
+        "lng": -0.8547,
+        "zoom": 9,
+        "isApproximateRegion": true,
+        "locationNote": "Approximate Sen1Floods11 Ghana flood event region (White Volta basin). Exact chip GeoTIFF bounds require the .tif header."
+      }
+    },
+    {
+      "id": "unidentified_colab_sample",
+      "displayName": "Unidentified Colab Sample",
+      "region": "Unknown (Sen1Floods11 Test)",
+      "split": "Test set",
+      "sceneNameKnown": false,
+      "approxFloodedHectares": 2.6,
+      "approxFloodedPixels": 260,
+      "description": "Additional Colab test-set output showing approximately 2.6 hectares of new flood water. The exact Sen1Floods11 chip identifier was not visible in the supplied notebook output.",
+      "images": {
+        "sar": "/images/unidentified_sample_sar.png",
+        "trueWater": "/images/unidentified_sample_true.png",
+        "predictedWater": "/images/unidentified_sample_pred.png",
+        "newFloodOnly": "/images/unidentified_sample_flood.png",
+        "permanentWater": "/images/unidentified_sample_jrc.png"
+      },
+      "coordinates": null
+    }
+  ]
+}

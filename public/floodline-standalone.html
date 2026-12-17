@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Floodline | AquaSentry — AI-Based Flood Detection Using Satellite Radar</title>
+    <meta
+      name="description"
+      content="Turning satellite radar imagery into pixel-level flood maps using deep learning. Research presentation by Team AquaSentry."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+    <style>
+      :root {
+        --bg: #EEF1EC;
+        --surface: #E5EAE2;
+        --elevated: #F6F8F4;
+        --ink: #12262E;
+        --muted: #43575E;
+        --border: #C7D0C4;
+        --flood: #C2185B;
+        --flood-text: #9E1249;
+        --water: #2A62C9;
+      }
+      * { box-sizing: border-box; }
+      html {
+        scroll-behavior: smooth;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { transition-duration: 0.01ms !important; }
+      }
+      body { margin: 0; line-height: 1.5; }
+      h1, h2, h3, .editorial {
+        font-family: "Newsreader", Georgia, serif;
+        font-weight: 500;
+        text-wrap: balance;
+        margin: 0;
+      }
+      p { margin: 0; }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+      .container { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+      .section { padding: 64px 0; border-bottom: 1px solid var(--border); }
+      .section-alt { background: var(--surface); }
+      .kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+      .h2 { font-size: clamp(1.85rem, 3vw, 2.35rem); margin-top: 8px; line-height: 1.15; }
+      .lead { margin-top: 12px; font-size: 17px; color: var(--muted); max-width: 65ch; }
+      .card { border: 1px solid var(--border); background: var(--elevated); padding: 20px; }
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+      .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+      .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+      .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+      @media (max-width: 960px) {
+        .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+      }
+
+      /* Sticky Header */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: rgba(238, 241, 236, 0.96);
+        border-bottom: 1px solid var(--border);
+      }
+      .nav-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 12px 24px;
+        max-width: 1320px;
+        margin: 0 auto;
+      }
+      .brand { font-family: "Newsreader", serif; font-size: 21px; font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap; }
+      nav.desktop-nav { display: flex; gap: 18px; flex-wrap: nowrap; overflow-x: auto; }
+      nav.desktop-nav a {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--muted);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      nav.desktop-nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+      .team-tag { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+      @media (max-width: 960px) {
+        nav.desktop-nav { display: none; }
+      }
+
+      /* Hero */
+      .hero-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 36px; align-items: stretch; }
+      @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+      .hero-title { font-size: clamp(2.75rem, 5vw, 4.25rem); line-height: 1.03; margin-top: 10px; }
+      .hero-sub { font-family: "Newsreader", serif; font-size: 23px; margin-top: 14px; line-height: 1.3; }
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--ink);
+        color: var(--bg);
+        padding: 12px 22px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid var(--ink);
+        cursor: pointer;
+      }
+      .btn-primary:hover { background: #1E3B46; }
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--elevated);
+        color: var(--ink);
+        padding: 9px 14px;
+        font-size: 12px;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn-secondary.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+      /* Radar Frame */
+      .radar-viewport {
+        border: 1px solid var(--border);
+        background: #12262E;
+        color: #EEF1EC;
+        display: flex;
+        flex-direction: column;
+      }
+      .carto-dark {
+        background-image:
+          linear-gradient(to right, rgba(238,241,236,0.12) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(238,241,236,0.12) 1px, transparent 1px);
+        background-size: 32px 32px;
+      }
+      .carto-light {
+        background-image:
+          linear-gradient(to right, rgba(18,38,46,0.07) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(18,38,46,0.07) 1px, transparent 1px);
+        background-size: 32px 32px;
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); }
+      th { text-align: right; font-size: 12px; color: var(--muted); }
+      th:first-child, td:first-child { text-align: left; }
+      td { text-align: right; }
+      .swatch { display: inline-block; width: 11px; height: 11px; border: 1px solid rgba(18,38,46,0.25); vertical-align: middle; margin-right: 6px; }
+      footer { background: var(--ink); color: var(--bg); padding: 48px 0; }
+      :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="nav-inner">
+        <a href="#overview" class="brand">Floodline</a>
+        <nav class="desktop-nav" aria-label="Primary sections">
+          <a href="#overview">Overview</a>
+          <a href="#problem">The problem</a>
+          <a href="#methodology">Methodology</a>
+          <a href="#unet">U-Net model</a>
+          <a href="#dataset">Dataset</a>
+          <a href="#results">Results</a>
+          <a href="#demo">Interactive demo</a>
+          <a href="#future-work">Future work</a>
+        </nav>
+        <span class="team-tag">AquaSentry</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1. Hero -->
+      <section id="overview" class="section">
+        <div class="container hero-grid">
+          <div style="display:flex;flex-direction:column;justify-content:space-between;gap:28px;">
+            <div>
+              <p class="kicker">AquaSentry</p>
+              <h1 class="hero-title">Floodline</h1>
+              <p class="hero-sub">AI-Based Flood Detection and Damage Mapping Using Satellite Radar</p>
+              <p style="margin-top:16px;font-size:17px;color:var(--muted);max-width:42ch;">
+                Turning satellite radar imagery into pixel-level flood maps using deep learning.
+              </p>
+            </div>
+            <div>
+              <div style="border-top:1px solid var(--border);padding-top:16px;font-size:14px;">
+                <div><div style="font-size:12px;color:var(--muted);">Team</div><strong>AquaSentry</strong></div>
+              </div>
+              <div style="margin-top:24px;">
+                <a href="#problem" class="btn-primary">Explore the project ↓</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="radar-viewport">
+            <div style="display:flex;justify-content:space-between;padding:10px 16px;border-bottom:1px solid rgba(238,241,236,0.15);font-size:12px;" class="mono">
+              <span>India_79637 · Sentinel-1 SAR (VV) + Flood Mask</span>
+              <span>26.20° N · 91.75° E (approx.)</span>
+            </div>
+            <div class="carto-dark" style="position:relative;flex:1;min-height:380px;display:flex;flex-direction:column;justify-content:space-between;padding:24px;">
+              <div class="mono" style="display:flex;justify-content:space-between;font-size:11px;opacity:0.7;">
+                <span>C-BAND SAR · VV POLARISATION</span>
+                <span>5.12 × 5.12 km CHIP</span>
+              </div>
+              <div style="margin:auto;max-width:420px;border:1px solid rgba(238,241,236,0.22);background:rgba(18,38,46,0.92);padding:20px;text-align:center;">
+                <p class="editorial" style="font-size:19px;">Colab Sentinel-1 Raster Viewport</p>
+                <p style="margin-top:8px;font-size:12px;opacity:0.8;">
+                  Standalone offline HTML edition. Load your exported Colab PNG layers directly in the
+                  <a href="#demo" style="color:#EEF1EC;text-decoration:underline;">Interactive demo</a> below.
+                </p>
+              </div>
+              <div class="mono" style="display:flex;justify-content:space-between;font-size:11px;opacity:0.7;">
+                <span>SEN1FLOODS11 · JRC MASKED</span>
+                <span>APPROX. FLOODED AREA: 4.4 HA</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid rgba(238,241,236,0.15);font-size:12px;">
+              <div style="display:flex;gap:16px;flex-wrap:wrap;">
+                <span><span class="swatch" style="background:#C2185B;"></span>Flood water (new)</span>
+                <span><span class="swatch" style="background:#2A62C9;"></span>Permanent water (JRC)</span>
+                <span><span class="swatch" style="background:#647378;"></span>SAR backscatter (VV)</span>
+              </div>
+              <span class="mono" style="opacity:0.8;">1 km scale</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. The problem -->
+      <section id="problem" class="section">
+        <div class="container">
+          <p class="kicker">01 · The Problem</p>
+          <h2 class="h2">Why flood mapping matters</h2>
+          <p class="lead">Emergency response and assessment depend on knowing where water has spread, yet conventional observation methods face critical limits during floods.</p>
+          <div class="grid-3" style="margin-top:32px;">
+            <article class="card">
+              <p class="mono" style="font-size:12px;color:var(--muted);">01 / Temporal urgency</p>
+              <h3 style="font-size:21px;margin-top:6px;">Rapidly changing flood conditions make timely mapping important</h3>
+              <p style="margin-top:10px;font-size:14px;color:var(--muted);">Flood waters rise and recede within hours to days, requiring rapid delineation around peak inundation.</p>
+            </article>
+            <article class="card">
+              <p class="mono" style="font-size:12px;color:var(--muted);">02 / Atmospheric obstruction</p>
+              <h3 style="font-size:21px;margin-top:6px;">Optical satellite imagery can be obstructed by clouds</h3>
+              <p style="margin-top:10px;font-size:14px;color:var(--muted);">Severe floods occur under heavy storm clouds that block visible-light optical sensors.</p>
+            </article>
+            <article class="card">
+              <p class="mono" style="font-size:12px;color:var(--muted);">03 / Spatial coverage</p>
+              <h3 style="font-size:21px;margin-top:6px;">Ground observations alone may not provide a complete picture</h3>
+              <p style="margin-top:10px;font-size:14px;color:var(--muted);">Point river gauges and field surveys cannot capture wide affected river basins simultaneously.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Why Sentinel-1 radar -->
+      <section id="radar" class="section section-alt">
+        <div class="container grid-2">
+          <div>
+            <p class="kicker">02 · Why Sentinel-1 Radar</p>
+            <h2 class="h2">Seeing floods through clouds</h2>
+            <p class="lead">
+              Smooth open water reflects oblique C-band radar pulses away from the satellite (specular reflection), appearing dark in Sentinel-1 VV imagery compared with rough land and vegetation.
+            </p>
+            <div class="card" style="margin-top:24px;">
+              <ul style="margin:0;padding-left:18px;font-size:14px;color:var(--muted);display:grid;gap:10px;">
+                <li><strong style="color:var(--ink);">Radar observations work through clouds:</strong> C-band microwaves penetrate storm clouds and haze.</li>
+                <li><strong style="color:var(--ink);">Observations do not depend on sunlight:</strong> Active illumination works day and night.</li>
+                <li><strong style="color:var(--ink);">Useful during severe weather:</strong> Reliable monitoring when optical satellites are blinded.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="font-size:20px;">Specular reflection physics</h3>
+            <p style="margin-top:8px;font-size:14px;color:var(--muted);">Low radar backscatter (dark pixels) marks calm floodwater; diffuse scattering from terrain and crops returns stronger signals to the sensor.</p>
+            <svg viewBox="0 0 360 120" style="width:100%;margin-top:16px;background:var(--bg);border:1px solid var(--border);padding:8px;">
+              <rect x="24" y="12" width="32" height="14" fill="#12262E" />
+              <text x="64" y="22" fill="#12262E" font-size="10" font-weight="600">Sentinel-1 SAR</text>
+              <line x1="16" y1="92" x2="174" y2="92" stroke="#C2185B" stroke-width="3" />
+              <text x="95" y="109" text-anchor="middle" fill="#9E1249" font-size="9.5">Smooth water (dark VV)</text>
+              <line x1="42" y1="26" x2="96" y2="90" stroke="#12262E" stroke-width="1.5" />
+              <line x1="96" y1="90" x2="152" y2="26" stroke="#C2185B" stroke-width="1.5" stroke-dasharray="4 3" />
+              <polyline points="190,92 204,84 218,93 232,82 246,92 260,83 274,92 288,84 302,93 316,85 330,92" fill="none" stroke="#12262E" stroke-width="2" />
+              <text x="262" y="109" text-anchor="middle" fill="#12262E" font-size="9.5">Rough land (bright)</text>
+              <line x1="56" y1="26" x2="255" y2="87" stroke="#12262E" stroke-width="1.5" />
+              <line x1="255" y1="87" x2="64" y2="30" stroke="#2A62C9" stroke-width="1.5" />
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Methodology -->
+      <section id="methodology" class="section">
+        <div class="container">
+          <p class="kicker">03 · Project Methodology</p>
+          <h2 class="h2">How Floodline works</h2>
+          <div class="grid-5" style="margin-top:32px;">
+            <div class="card"><span class="mono" style="font-size:12px;color:var(--flood-text);">Step 01</span><h3 style="font-size:19px;margin-top:6px;">Sentinel-1 SAR imagery</h3><p style="margin-top:8px;font-size:13px;color:var(--muted);">Dual-polarisation VV and VH backscatter bands in dB (10 m resolution).</p></div>
+            <div class="card"><span class="mono" style="font-size:12px;color:var(--flood-text);">Step 02</span><h3 style="font-size:19px;margin-top:6px;">Pre-processing</h3><p style="margin-top:8px;font-size:13px;color:var(--muted);">Clip [-35, 5] dB, normalise to [0, 1], compute VV − VH band.</p></div>
+            <div class="card"><span class="mono" style="font-size:12px;color:var(--flood-text);">Step 03</span><h3 style="font-size:19px;margin-top:6px;">U-Net deep learning segmentation</h3><p style="margin-top:8px;font-size:13px;color:var(--muted);">ResNet-34 U-Net classifies every pixel (p &gt; 0.5) with morphological cleanup.</p></div>
+            <div class="card"><span class="mono" style="font-size:12px;color:var(--flood-text);">Step 04</span><h3 style="font-size:19px;margin-top:6px;">Permanent water removal</h3><p style="margin-top:8px;font-size:13px;color:var(--muted);">Subtract JRC Global Surface Water layer to isolate new flood pixels.</p></div>
+            <div class="card"><span class="mono" style="font-size:12px;color:var(--flood-text);">Step 05</span><h3 style="font-size:19px;margin-top:6px;">Flood area calculation &amp; mapping</h3><p style="margin-top:8px;font-size:13px;color:var(--muted);">Convert flood pixels (0.01 ha/px) into hectare estimates and maps.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. U-Net Architecture -->
+      <section id="unet" class="section section-alt">
+        <div class="container grid-2">
+          <div class="card">
+            <p class="kicker">04 · Deep Learning Architecture</p>
+            <h2 class="h2">How the model detects flood water</h2>
+            <p style="margin-top:10px;font-size:14px;color:var(--muted);">ResNet-34 encoder extracts multi-scale context via downsampling, bottleneck compresses global semantics, and skip connections bridge spatial boundaries back to the upsampling decoder.</p>
+            <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;" id="unet-tabs">
+              <button class="btn-secondary active" data-stage="Encoder">Encoder (ResNet-34)</button>
+              <button class="btn-secondary" data-stage="Bottleneck">Bottleneck</button>
+              <button class="btn-secondary" data-stage="Skip">Skip connections</button>
+              <button class="btn-secondary" data-stage="Decoder">Decoder &amp; Upsampling</button>
+              <button class="btn-secondary" data-stage="Output">Pixel-level output</button>
+            </div>
+            <p id="unet-desc" style="margin-top:14px;font-size:14px;padding-top:12px;border-top:1px solid var(--border);"></p>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:22px;">Model configuration</h3>
+            <table>
+              <tbody>
+                <tr><td>Encoder</td><td class="mono">ResNet-34</td></tr>
+                <tr><td>Loss function</td><td class="mono">Binary Cross-Entropy + Dice Loss</td></tr>
+                <tr><td>Optimiser</td><td class="mono">Adam</td></tr>
+                <tr><td>Learning rate</td><td class="mono">0.001</td></tr>
+                <tr><td>Batch size</td><td class="mono">16</td></tr>
+                <tr><td>Maximum epochs</td><td class="mono">50</td></tr>
+                <tr><td>Stopping rule</td><td class="mono">Early stopping</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Dataset -->
+      <section id="dataset" class="section">
+        <div class="container">
+          <p class="kicker">05 · Dataset (Sen1Floods11)</p>
+          <h2 class="h2">Satellite data behind the model</h2>
+          <div class="grid-4" style="margin-top:28px;">
+            <div class="card"><div class="editorial mono" style="font-size:48px;">446</div><strong style="display:block;margin-top:8px;">Hand-labelled image chips</strong></div>
+            <div class="card"><div class="editorial mono" style="font-size:48px;">11</div><strong style="display:block;margin-top:8px;">Flood events</strong></div>
+            <div class="card"><div class="editorial mono" style="font-size:42px;">512 × 512</div><strong style="display:block;margin-top:8px;">Pixels per image chip</strong></div>
+            <div class="card"><div class="editorial" style="font-size:42px;color:var(--flood-text);">Bolivia</div><strong style="display:block;margin-top:8px;">Held out from training</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Model Outputs -->
+      <section id="outputs" class="section section-alt">
+        <div class="container">
+          <p class="kicker">06 · Actual Model Outputs</p>
+          <h2 class="h2">Inside the flood detection results</h2>
+          <p class="lead">Colab notebook sample outputs showing SAR (VV), True water, Predicted water, and New flood only after permanent water removal.</p>
+          <div class="grid-3" style="margin-top:28px;">
+            <div class="card">
+              <p class="mono" style="font-size:12px;color:var(--muted);">Test set · India</p>
+              <h3 style="font-size:24px;margin-top:4px;">India_79637</h3>
+              <p class="editorial mono" style="font-size:34px;color:var(--flood-text);margin-top:12px;">~4.4 ha</p>
+              <p style="font-size:13px;color:var(--muted);margin-top:6px;">Approximate new flooded area after JRC permanent water removal.</p>
+            </div>
+            <div class="card">
+              <p class="mono" style="font-size:12px;color:var(--muted);">Test set · Ghana</p>
+              <h3 style="font-size:24px;margin-top:4px;">Ghana_359826</h3>
+              <p class="editorial mono" style="font-size:34px;color:var(--flood-text);margin-top:12px;">~20.1 ha</p>
+              <p style="font-size:13px;color:var(--muted);margin-top:6px;">Approximate new flooded area after JRC permanent water removal.</p>
+            </div>
+            <div class="card">
+              <p class="mono" style="font-size:12px;color:var(--muted);">Test set · Unidentified sample</p>
+              <h3 style="font-size:24px;margin-top:4px;">Unidentified Colab sample</h3>
+              <p class="editorial mono" style="font-size:34px;color:var(--flood-text);margin-top:12px;">~2.6 ha</p>
+              <p style="font-size:13px;color:var(--muted);margin-top:6px;">Scene identifier not visible in supplied notebook output.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Results -->
+      <section id="results" class="section">
+        <div class="container">
+          <p class="kicker">07 · Model Evaluation (from results.csv)</p>
+          <h2 class="h2">Evaluating model performance</h2>
+          <div class="grid-2" style="margin-top:28px;">
+            <div class="card">
+              <h3 style="font-size:22px;margin-bottom:12px;">Test Set</h3>
+              <table>
+                <thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1-score</th><th>IoU</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>U-Net</strong></td><td class="mono">0.817</td><td class="mono">0.779</td><td class="mono">0.797</td><td class="mono" style="color:var(--flood-text);font-weight:700;">0.663</td></tr>
+                  <tr><td>Otsu threshold (baseline)</td><td class="mono">0.228</td><td class="mono">0.728</td><td class="mono">0.347</td><td class="mono">0.210</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card">
+              <h3 style="font-size:22px;margin-bottom:12px;">Bolivia (New Region)</h3>
+              <table>
+                <thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1-score</th><th>IoU</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>U-Net</strong></td><td class="mono">0.878</td><td class="mono">0.797</td><td class="mono">0.836</td><td class="mono" style="color:var(--flood-text);font-weight:700;">0.718</td></tr>
+                  <tr><td>Otsu threshold (baseline)</td><td class="mono">0.379</td><td class="mono">0.836</td><td class="mono">0.522</td><td class="mono">0.353</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. Interactive Demo -->
+      <section id="demo" class="section section-alt">
+        <div class="container">
+          <p class="kicker">08 · Interactive GIS Demonstration</p>
+          <h2 class="h2">Explore the satellite scenes</h2>
+          <div class="grid-2" style="margin-top:28px;align-items:start;">
+            <div class="card" style="display:grid;gap:16px;">
+              <div>
+                <label for="scene-select" style="font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px;">Sample scene</label>
+                <select id="scene-select" style="width:100%;padding:10px;border:1px solid var(--ink);background:var(--bg);font-size:14px;">
+                  <option value="India_79637">India_79637 (~4.4 ha)</option>
+                  <option value="Ghana_359826">Ghana_359826 (~20.1 ha)</option>
+                  <option value="unidentified">Unidentified Colab sample (~2.6 ha)</option>
+                </select>
+              </div>
+              <div>
+                <span style="font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px;">Attach local Colab PNGs (optional)</span>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;">
+                  <label class="btn-secondary">SAR (VV)<input type="file" accept="image/*" id="up-sar" hidden></label>
+                  <label class="btn-secondary">New flood only<input type="file" accept="image/*" id="up-flood" hidden></label>
+                </div>
+              </div>
+              <div>
+                <label for="opacity-range" style="font-size:12px;font-weight:600;text-transform:uppercase;color:var(--muted);">Mask opacity: <span id="opacity-val" class="mono">75%</span></label>
+                <input id="opacity-range" type="range" min="0" max="100" value="75" style="width:100%;margin-top:8px;accent-color:#C2185B;">
+              </div>
+              <div style="border:1px solid var(--border);background:var(--bg);padding:14px;">
+                <span style="font-size:12px;color:var(--muted);">Approximate flooded area</span>
+                <div id="demo-area" class="editorial mono" style="font-size:40px;color:var(--flood-text);">4.4 hectares</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="border:1px solid var(--border);background:#12262E;margin-bottom:16px;">
+                <video src="/assets/aistudio/Floodline_demo_video_81a93d20.mp4" controls playsinline preload="metadata" style="width:100%;aspect-ratio:16/9;display:block;background:#0E1E24;"></video>
+                <div style="padding:10px 14px;font-size:12px;color:#EEF1EC;border-top:1px solid rgba(238,241,236,0.15);">
+                  Demo walkthrough: uploading a Sentinel-1 SAR chip, U-Net inference, JRC permanent water removal, and flood area output.
+                </div>
+              </div>
+              <div style="position:relative;width:100%;aspect-ratio:1/1;max-height:420px;background:#12262E;border:1px solid var(--border);overflow:hidden;">
+                <img id="img-sar" alt="SAR VV" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;" />
+                <img id="img-flood" alt="New flood overlay" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;opacity:0.75;display:none;" />
+                <div id="demo-empty" class="carto-dark" style="height:100%;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#EEF1EC;font-size:13px;">
+                  Attach local Colab PNG files on the left to composite SAR (VV) + flood mask, or inspect the regional Leaflet map below.
+                </div>
+              </div>
+              <div id="leaflet-map" style="height:260px;width:100%;margin-top:16px;border:1px solid var(--border);"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. Planned Damage Mapping, 11. Limitations & 12. References -->
+      <section id="future-work" class="section">
+        <div class="container">
+          <p class="kicker" style="color:var(--flood-text);">09 · Planned Future Work</p>
+          <h2 class="h2">Damage mapping – Planned extension</h2>
+          <p class="lead">Flood mask + Land-cover map → Spatial overlay → Affected land-cover categories (Cropland, Built-up areas, Other) → Severity classification (Low, Moderate, High, Severe).</p>
+          <div class="grid-2" style="margin-top:32px;">
+            <div class="card">
+              <h3 style="font-size:22px;">Current limitations</h3>
+              <ul style="margin-top:12px;padding-left:18px;font-size:14px;color:var(--muted);display:grid;gap:8px;">
+                <li>Relatively small dataset (446 chips).</li>
+                <li>Possible errors in urban areas and hilly terrain.</li>
+                <li>Sand, exposed soil and airport runways may resemble water in radar imagery.</li>
+                <li>Flood extent alone does not measure actual damage.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3 style="font-size:22px;">Next steps</h3>
+              <ul style="margin-top:12px;padding-left:18px;font-size:14px;color:var(--muted);display:grid;gap:8px;">
+                <li>Use pre-flood imagery for change detection.</li>
+                <li>Integrate land-cover information (ESA WorldCover).</li>
+                <li>Estimate affected cropland and built-up areas.</li>
+                <li>Study flood duration and cross-region generalisation.</li>
+              </ul>
+            </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px;">
+        <div>
+          <p class="editorial" style="font-size:24px;">Floodline | AquaSentry</p>
+          <p style="font-size:14px;opacity:0.8;margin-top:6px;">AI-Based Flood Detection and Damage Mapping Using Satellite Radar</p>
+        </div>
+        <div style="font-size:14px;opacity:0.85;">
+          <p><strong>Team: AquaSentry</strong></p>
+          <p style="font-size:12px;opacity:0.75;">Satellite Radar Flood Detection Research</p>
+        </div>
+      </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+      const stageNotes = {
+        Encoder: "ResNet-34 extracts multi-scale spatial features through successive downsampling.",
+        Bottleneck: "Deepest 512-channel representation capturing global flood context across the chip.",
+        Skip: "Bridges encoder feature maps directly to the decoder so water boundaries stay sharp.",
+        Decoder: "Upsamples semantic representations back to the full 512 × 512 resolution.",
+        Output: "Per-pixel water probability map thresholded at p > 0.5 before morphological cleanup."
+      };
+      const descEl = document.getElementById("unet-desc");
+      descEl.textContent = stageNotes.Encoder;
+      document.querySelectorAll("#unet-tabs button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#unet-tabs button").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          descEl.textContent = stageNotes[btn.dataset.stage];
+        });
+      });
+
+      const scenes = {
+        India_79637: { area: "4.4 hectares", coords: [26.2006, 91.7468] },
+        Ghana_359826: { area: "20.1 hectares", coords: [9.9142, -0.8547] },
+        unidentified: { area: "2.6 hectares", coords: null }
+      };
+      let map = null;
+      function updateMap(coords) {
+        if (map) { map.remove(); map = null; }
+        const el = document.getElementById("leaflet-map");
+        if (!coords) {
+          el.innerHTML = "<div style='height:100%;display:flex;align-items:center;justify-content:center;font-size:13px;color:#43575E;'>Coordinates unavailable for unidentified Colab sample.</div>";
+          return;
+        }
+        el.innerHTML = "";
+        map = L.map("leaflet-map", { center: coords, zoom: 9, scrollWheelZoom: false });
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { maxZoom: 18 }).addTo(map);
+        L.circleMarker(coords, { radius: 6, color: "#12262E", fillColor: "#C2185B", fillOpacity: 1 }).addTo(map);
+      }
+      updateMap(scenes.India_79637.coords);
+
+      document.getElementById("scene-select").addEventListener("change", (e) => {
+        const s = scenes[e.target.value];
+        document.getElementById("demo-area").textContent = s.area;
+        updateMap(s.coords);
+      });
+
+      const opacityInput = document.getElementById("opacity-range");
+      const floodImg = document.getElementById("img-flood");
+      opacityInput.addEventListener("input", (e) => {
+        document.getElementById("opacity-val").textContent = e.target.value + "%";
+        floodImg.style.opacity = String(Number(e.target.value) / 100);
+      });
+
+      function bindUpload(inputId, imgId) {
+        document.getElementById(inputId).addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const img = document.getElementById(imgId);
+          img.src = URL.createObjectURL(file);
+          img.style.display = "block";
+          document.getElementById("demo-empty").style.display = "none";
+        });
+      }
+      bindUpload("up-sar", "img-sar");
+      bindUpload("up-flood", "img-flood");
+    </script>
+  </body>
+</html>

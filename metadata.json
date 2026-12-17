@@ -1,0 +1,8 @@
+{
+  "name": "Floodline | AquaSentry",
+  "description": "AI-Based Flood Detection and Damage Mapping Using Satellite Radar — Team AquaSentry.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
